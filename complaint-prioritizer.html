@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Complaint Prioritizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #e74c3c;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --dark-bg: #2c3e50;
+            --light-bg: #ecf0f1;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+            --border-color: #bdc3c7;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        body.dark-mode {
+            --card-bg: #34495e;
+            --text-color: #ecf0f1;
+            --border-color: #555;
+            --light-bg: #2c3e50;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-bg);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+            padding-bottom: 40px;
+        }
+
+        /* ==================== HEADER ==================== */
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 25px 20px;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        header h1 {
+            font-size: 28px;
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .dark-mode-toggle {
+            background: rgba(255, 255, 255, 0.3);
+            border: 2px solid white;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .dark-mode-toggle:hover {
+            background: rgba(255, 255, 255, 0.5);
+            transform: scale(1.05);
+        }
+
+        /* ==================== CONTAINER ==================== */
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        /* ==================== DASHBOARD CARDS ==================== */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            border-left: 5px solid var(--primary-color);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .card.high-priority {
+            border-left-color: var(--danger-color);
+        }
+
+        .card.medium-priority {
+            border-left-color: var(--warning-color);
+        }
+
+        .card.resolved {
+            border-left-color: var(--success-color);
+        }
+
+        .card h3 {
+            font-size: 14px;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .card-unit {
+            font-size: 12px;
+            color: var(--text-color);
+            margin-top: 8px;
+        }
+
+        /* ==================== SECTIONS ==================== */
+        section {
+            background: var(--card-bg);
+            padding: 30px;
+            margin-bottom: 30px;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+        }
+
+        section h2 {
+            color: var(--primary-color);
+            margin-bottom: 25px;
+            font-size: 24px;
+            border-bottom: 3px solid var(--primary-color);
+            padding-bottom: 10px;
+        }
+
+        section h3 {
+            color: var(--text-color);
+            margin: 20px 0 15px 0;
+            font-size: 16px;
+        }
+
+        /* ==================== FORM STYLES ==================== */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        input[type="text"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            background: var(--card-bg);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        /* ==================== BUTTON STYLES ==================== */
+        button {
+            background: var(--primary-color);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: var(--secondary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: var(--secondary-color);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+        }
+
+        .btn-small {
+            padding: 8px 15px;
+            font-size: 13px;
+            margin: 5px;
+            margin-top: 0;
+        }
+
+        /* ==================== ALERT STYLES ==================== */
+        .alert {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 5px solid;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-success {
+            background: rgba(46, 204, 113, 0.1);
+            border-color: var(--success-color);
+            color: var(--success-color);
+        }
+
+        .alert-danger {
+            background: rgba(231, 76, 60, 0.1);
+            border-color: var(--danger-color);
+            color: var(--danger-color);
+        }
+
+        .alert-warning {
+            background: rgba(243, 156, 18, 0.1);
+            border-color: var(--warning-color);
+            color: var(--warning-color);
+        }
+
+        /* ==================== COMPLAINT LIST ==================== */
+        .complaints-container {
+            margin-top: 30px;
+        }
+
+        .complaint-card {
+            background: linear-gradient(135deg, rgba(52, 152, 219, 0.05), rgba(231, 76, 60, 0.05));
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 5px solid;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 15px;
+            transition: all 0.3s;
+        }
+
+        .complaint-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transform: translateX(5px);
+        }
+
+        .complaint-card.high {
+            border-left-color: var(--danger-color);
+            background: linear-gradient(135deg, rgba(231, 76, 60, 0.1), rgba(231, 76, 60, 0.05));
+        }
+
+        .complaint-card.medium {
+            border-left-color: var(--warning-color);
+            background: linear-gradient(135deg, rgba(243, 156, 18, 0.1), rgba(243, 156, 18, 0.05));
+        }
+
+        .complaint-card.low {
+            border-left-color: var(--success-color);
+            background: linear-gradient(135deg, rgba(46, 204, 113, 0.1), rgba(46, 204, 113, 0.05));
+        }
+
+        .complaint-card.resolved {
+            opacity: 0.7;
+            border-left-color: var(--success-color);
+        }
+
+        .complaint-info {
+            flex: 1;
+        }
+
+        .complaint-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--text-color);
+            margin-bottom: 8px;
+        }
+
+        .complaint-description {
+            font-size: 14px;
+            color: var(--text-color);
+            margin-bottom: 12px;
+            opacity: 0.9;
+        }
+
+        .complaint-meta {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            font-size: 12px;
+        }
+
+        .complaint-badge {
+            background: var(--primary-color);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+
+        .complaint-badge.high {
+            background: var(--danger-color);
+        }
+
+        .complaint-badge.medium {
+            background: var(--warning-color);
+        }
+
+        .complaint-badge.low {
+            background: var(--success-color);
+        }
+
+        .complaint-category {
+            background: var(--primary-color);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+        }
+
+        .complaint-status {
+            background: var(--success-color);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+        }
+
+        .complaint-status.pending {
+            background: var(--warning-color);
+        }
+
+        .complaint-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 120px;
+        }
+
+        /* ==================== CHART STYLES ==================== */
+        .chart-container {
+            margin-top: 30px;
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+        }
+
+        .chart-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: var(--primary-color);
+        }
+
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 300px;
+            gap: 30px;
+            padding: 20px;
+            background: rgba(52, 152, 219, 0.05);
+            border-radius: 8px;
+        }
+
+        .bar-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bar {
+            width: 100%;
+            background: linear-gradient(180deg, var(--primary-color), var(--secondary-color));
+            border-radius: 6px 6px 0 0;
+            transition: all 0.3s;
+            cursor: pointer;
+            min-height: 30px;
+            position: relative;
+        }
+
+        .bar:hover {
+            filter: brightness(1.2);
+        }
+
+        .bar-value {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-weight: bold;
+            color: var(--primary-color);
+            font-size: 14px;
+        }
+
+        .bar-label {
+            font-weight: bold;
+            color: var(--text-color);
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .bar-high {
+            background: linear-gradient(180deg, var(--danger-color), #c0392b);
+        }
+
+        .bar-medium {
+            background: linear-gradient(180deg, var(--warning-color), #e67e22);
+        }
+
+        .bar-low {
+            background: linear-gradient(180deg, var(--success-color), #27ae60);
+        }
+
+        /* ==================== EMPTY STATE ==================== */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-color);
+            opacity: 0.6;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .empty-state-text {
+            font-size: 16px;
+        }
+
+        /* ==================== PRIORITY PREDICTION ==================== */
+        .priority-message {
+            background: linear-gradient(135deg, rgba(243, 156, 18, 0.2), rgba(231, 76, 60, 0.2));
+            border-left: 4px solid var(--warning-color);
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .priority-message.show {
+            display: block;
+        }
+
+        .priority-message.high {
+            background: linear-gradient(135deg, rgba(231, 76, 60, 0.2), rgba(192, 57, 43, 0.2));
+            border-left-color: var(--danger-color);
+        }
+
+        .priority-message.medium {
+            background: linear-gradient(135deg, rgba(243, 156, 18, 0.2), rgba(230, 126, 34, 0.2));
+            border-left-color: var(--warning-color);
+        }
+
+        .priority-message.low {
+            background: linear-gradient(135deg, rgba(46, 204, 113, 0.2), rgba(39, 174, 96, 0.2));
+            border-left-color: var(--success-color);
+        }
+
+        /* ==================== RESPONSIVE DESIGN ==================== */
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                padding: 15px;
+            }
+
+            header h1 {
+                font-size: 22px;
+                margin-bottom: 10px;
+            }
+
+            .container {
+                margin: 20px auto;
+                padding: 0 10px;
+            }
+
+            section {
+                padding: 20px;
+                margin-bottom: 20px;
+            }
+
+            section h2 {
+                font-size: 20px;
+            }
+
+            .dashboard {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 15px;
+            }
+
+            .card {
+                padding: 15px;
+            }
+
+            .card-value {
+                font-size: 28px;
+            }
+
+            .complaint-card {
+                flex-direction: column;
+            }
+
+            .complaint-actions {
+                flex-direction: row;
+                min-width: auto;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .bar-chart {
+                height: 250px;
+                gap: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            header h1 {
+                font-size: 18px;
+            }
+
+            .dark-mode-toggle {
+                padding: 8px 15px;
+                font-size: 12px;
+            }
+
+            section h2 {
+                font-size: 18px;
+            }
+
+            .card-value {
+                font-size: 24px;
+            }
+
+            .complaint-title {
+                font-size: 16px;
+            }
+
+            .bar-chart {
+                height: 200px;
+            }
+
+            .complaint-meta {
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <h1>🎯 Smart Complaint Prioritizer</h1>
+        <button class="dark-mode-toggle" id="darkModeToggle">🌙 Dark Mode</button>
+    </header>
+
+    <div class="container">
+        <!-- Dashboard -->
+        <div class="dashboard">
+            <div class="card">
+                <h3>Total Complaints</h3>
+                <div class="card-value" id="totalComplaints">0</div>
+                <div class="card-unit">All complaints received</div>
+            </div>
+            <div class="card high-priority">
+                <h3>High Priority</h3>
+                <div class="card-value" id="highPriorityCount">0</div>
+                <div class="card-unit">Requires immediate attention</div>
+            </div>
+            <div class="card resolved">
+                <h3>Resolved</h3>
+                <div class="card-value" id="resolvedCount">0</div>
+                <div class="card-unit">Completed issues</div>
+            </div>
+            <div class="card medium-priority">
+                <h3>Pending</h3>
+                <div class="card-value" id="pendingCount">0</div>
+                <div class="card-unit">Awaiting resolution</div>
+            </div>
+        </div>
+
+        <!-- Complaint Input Section -->
+        <section id="complaintInputSection">
+            <h2>📝 Submit New Complaint</h2>
+            
+            <div class="form-group">
+                <label for="complaintTitle">Complaint Title *</label>
+                <input type="text" id="complaintTitle" placeholder="e.g., Login Issue, Payment Error">
+            </div>
+
+            <div class="form-group">
+                <label for="complaintDescription">Description *</label>
+                <textarea id="complaintDescription" placeholder="Provide detailed information about your complaint..."></textarea>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="complaintCategory">Category *</label>
+                    <select id="complaintCategory">
+                        <option value="">Select Category</option>
+                        <option value="Technical">Technical</option>
+                        <option value="Service">Service</option>
+                        <option value="Billing">Billing</option>
+                        <option value="Account">Account</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="urgencyLevel">Urgency Level *</label>
+                    <select id="urgencyLevel">
+                        <option value="">Select Urgency</option>
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="priorityMessage" class="priority-message"></div>
+            <div id="submitAlert" class="alert"></div>
+            
+            <button id="submitComplaintBtn">🚀 Submit Complaint</button>
+        </section>
+
+        <!-- Complaint List Section -->
+        <section id="complaintListSection">
+            <h2>📋 Complaint List</h2>
+            <div id="complaintsList" class="complaints-container"></div>
+        </section>
+
+        <!-- Analytics Section -->
+        <section id="analyticsSection">
+            <h2>📊 Complaint Analytics</h2>
+            <div class="chart-container">
+                <div class="chart-title">Complaints by Priority Level</div>
+                <div class="bar-chart" id="priorityChart"></div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // ==================== PRIORITY KEYWORDS ====================
+        const priorityKeywords = {
+            high: ['urgent', 'critical', 'emergency', 'error', 'failure', 'crash', 'broken', 'blocked', 'unable', 'cannot'],
+            medium: ['help', 'issue', 'problem', 'slow', 'not working', 'delay', 'wrong'],
+            low: ['question', 'feedback', 'suggestion', 'minor', 'cosmetic']
+        };
+
+        // ==================== STATE MANAGEMENT ====================
+        let state = {
+            complaints: [],
+            darkMode: localStorage.getItem('darkMode') === 'true'
+        };
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeDarkMode();
+            loadComplaints();
+            updateDashboard();
+            updateChart();
+            setupEventListeners();
+        });
+
+        // ==================== DARK MODE ====================
+        function initializeDarkMode() {
+            if (state.darkMode) {
+                document.body.classList.add('dark-mode');
+            }
+            document.getElementById('darkModeToggle').addEventListener('click', toggleDarkMode);
+        }
+
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode;
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('darkMode', state.darkMode);
+        }
+
+        // ==================== EVENT LISTENERS ====================
+        function setupEventListeners() {
+            document.getElementById('submitComplaintBtn').addEventListener('click', submitComplaint);
+            document.getElementById('complaintTitle').addEventListener('input', updatePriorityPrediction);
+            document.getElementById('complaintDescription').addEventListener('input', updatePriorityPrediction);
+            document.getElementById('urgencyLevel').addEventListener('change', updatePriorityPrediction);
+        }
+
+        // ==================== PRIORITY CALCULATION ====================
+        function calculatePriority(title, description, urgencyLevel) {
+            const text = `${title} ${description}`.toLowerCase();
+            let calculatedPriority = urgencyLevel || 'Low';
+
+            // Check for high priority keywords
+            const hasHighKeyword = priorityKeywords.high.some(keyword => text.includes(keyword));
+            if (hasHighKeyword && calculatedPriority !== 'High') {
+                calculatedPriority = 'High';
+            }
+
+            // Check for medium priority keywords
+            const hasMediumKeyword = priorityKeywords.medium.some(keyword => text.includes(keyword));
+            if (hasMediumKeyword && calculatedPriority === 'Low') {
+                calculatedPriority = 'Medium';
+            }
+
+            return calculatedPriority;
+        }
+
+        // ==================== PRIORITY PREDICTION MESSAGE ====================
+        function updatePriorityPrediction() {
+            const title = document.getElementById('complaintTitle').value;
+            const description = document.getElementById('complaintDescription').value;
+            const urgency = document.getElementById('urgencyLevel').value;
+
+            if (!title && !description) {
+                document.getElementById('priorityMessage').classList.remove('show');
+                return;
+            }
+
+            const predictedPriority = calculatePriority(title, description, urgency);
+            displayPriorityMessage(predictedPriority);
+        }
+
+        function displayPriorityMessage(priority) {
+            const messageDiv = document.getElementById('priorityMessage');
+            let message = '';
+
+            switch (priority.toLowerCase()) {
+                case 'high':
+                    message = '🚨 This complaint requires immediate attention! It will be prioritized for quick resolution.';
+                    break;
+                case 'medium':
+                    message = '⏱️ This complaint has medium priority. It will be handled in a reasonable timeframe.';
+                    break;
+                case 'low':
+                    message = '✅ This is a low-priority complaint. It can be handled later.';
+                    break;
+                default:
+                    message = '📌 Priority will be determined based on your selection.';
+            }
+
+            messageDiv.textContent = message;
+            messageDiv.className = `priority-message show ${priority.toLowerCase()}`;
+        }
+
+        // ==================== SUBMIT COMPLAINT ====================
+        function submitComplaint() {
+            const title = document.getElementById('complaintTitle').value.trim();
+            const description = document.getElementById('complaintDescription').value.trim();
+            const category = document.getElementById('complaintCategory').value;
+            const urgency = document.getElementById('urgencyLevel').value;
+
+            // Validation
+            if (!title || !description || !category || !urgency) {
+                showAlert('submitAlert', '⚠️ Please fill in all required fields.', 'warning');
+                return;
+            }
+
+            // Calculate priority
+            const priority = calculatePriority(title, description, urgency);
+
+            // Create complaint object
+            const complaint = {
+                id: Date.now(),
+                title: title,
+                description: description,
+                category: category,
+                urgency: urgency,
+                priority: priority,
+                status: 'Pending',
+                dateAdded: new Date().toLocaleString()
+            };
+
+            // Add to state
+            state.complaints.unshift(complaint);
+
+            // Save to localStorage
+            saveComplaints();
+
+            // Clear form
+            document.getElementById('complaintTitle').value = '';
+            document.getElementById('complaintDescription').value = '';
+            document.getElementById('complaintCategory').value = '';
+            document.getElementById('urgencyLevel').value = '';
+            document.getElementById('priorityMessage').classList.remove('show');
+
+            // Show success message
+            showAlert('submitAlert', '✅ Complaint submitted successfully! ID: ' + complaint.id, 'success');
+
+            // Update displays
+            updateDashboard();
+            displayComplaints();
+            updateChart();
+        }
+
+        // ==================== DISPLAY COMPLAINTS ====================
+        function displayComplaints() {
+            const container = document.getElementById('complaintsList');
+
+            if (state.complaints.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <div class="empty-state-text">No complaints yet. Submit one to get started!</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = state.complaints.map(complaint => `
+                <div class="complaint-card ${complaint.priority.toLowerCase()} ${complaint.status.toLowerCase()}">
+                    <div class="complaint-info">
+                        <div class="complaint-title">${escapeHtml(complaint.title)}</div>
+                        <div class="complaint-description">${escapeHtml(complaint.description)}</div>
+                        <div class="complaint-meta">
+                            <span class="complaint-badge ${complaint.priority.toLowerCase()}">
+                                🎯 ${complaint.priority} Priority
+                            </span>
+                            <span class="complaint-category">${complaint.category}</span>
+                            <span class="complaint-status ${complaint.status.toLowerCase()}">
+                                ${complaint.status === 'Resolved' ? '✅' : '⏳'} ${complaint.status}
+                            </span>
+                            <span style="color: var(--text-color); opacity: 0.6; font-size: 11px;">
+                                📅 ${complaint.dateAdded}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="complaint-actions">
+                        ${complaint.status === 'Pending' ? `
+                            <button class="btn-success btn-small" onclick="resolveComplaint(${complaint.id})">
+                                ✅ Resolve
+                            </button>
+                        ` : `
+                            <button class="btn-secondary btn-small" onclick="reopenComplaint(${complaint.id})">
+                                🔄 Reopen
+                            </button>
+                        `}
+                        <button class="btn-secondary btn-small" onclick="deleteComplaint(${complaint.id})">
+                            🗑️ Delete
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==================== COMPLAINT ACTIONS ====================
+        function resolveComplaint(complaintId) {
+            const complaint = state.complaints.find(c => c.id === complaintId);
+            if (complaint) {
+                complaint.status = 'Resolved';
+                saveComplaints();
+                updateDashboard();
+                displayComplaints();
+                updateChart();
+            }
+        }
+
+        function reopenComplaint(complaintId) {
+            const complaint = state.complaints.find(c => c.id === complaintId);
+            if (complaint) {
+                complaint.status = 'Pending';
+                saveComplaints();
+                updateDashboard();
+                displayComplaints();
+                updateChart();
+            }
+        }
+
+        function deleteComplaint(complaintId) {
+            if (confirm('Are you sure you want to delete this complaint?')) {
+                state.complaints = state.complaints.filter(c => c.id !== complaintId);
+                saveComplaints();
+                updateDashboard();
+                displayComplaints();
+                updateChart();
+            }
+        }
+
+        // ==================== DASHBOARD UPDATE ====================
+        function updateDashboard() {
+            const total = state.complaints.length;
+            const highPriority = state.complaints.filter(c => c.priority === 'High').length;
+            const resolved = state.complaints.filter(c => c.status === 'Resolved').length;
+            const pending = state.complaints.filter(c => c.status === 'Pending').length;
+
+            document.getElementById('totalComplaints').textContent = total;
+            document.getElementById('highPriorityCount').textContent = highPriority;
+            document.getElementById('resolvedCount').textContent = resolved;
+            document.getElementById('pendingCount').textContent = pending;
+        }
+
+        // ==================== CHART UPDATE ====================
+        function updateChart() {
+            const lowCount = state.complaints.filter(c => c.priority === 'Low').length;
+            const mediumCount = state.complaints.filter(c => c.priority === 'Medium').length;
+            const highCount = state.complaints.filter(c => c.priority === 'High').length;
+
+            const maxCount = Math.max(lowCount, mediumCount, highCount, 5);
+
+            const chartDiv = document.getElementById('priorityChart');
+            chartDiv.innerHTML = `
+                <div class="bar-item">
+                    <div class="bar bar-high" style="height: ${(highCount / maxCount) * 250}px;">
+                        <div class="bar-value">${highCount}</div>
+                    </div>
+                    <div class="bar-label">High Priority</div>
+                </div>
+                <div class="bar-item">
+                    <div class="bar bar-medium" style="height: ${(mediumCount / maxCount) * 250}px;">
+                        <div class="bar-value">${mediumCount}</div>
+                    </div>
+                    <div class="bar-label">Medium Priority</div>
+                </div>
+                <div class="bar-item">
+                    <div class="bar bar-low" style="height: ${(lowCount / maxCount) * 250}px;">
+                        <div class="bar-value">${lowCount}</div>
+                    </div>
+                    <div class="bar-label">Low Priority</div>
+                </div>
+            `;
+        }
+
+        // ==================== STORAGE FUNCTIONS ====================
+        function saveComplaints() {
+            localStorage.setItem('complaints', JSON.stringify(state.complaints));
+        }
+
+        function loadComplaints() {
+            const stored = localStorage.getItem('complaints');
+            if (stored) {
+                state.complaints = JSON.parse(stored);
+                displayComplaints();
+            } else {
+                loadSampleData();
+            }
+        }
+
+        // ==================== SAMPLE DATA ====================
+        function loadSampleData() {
+            state.complaints = [
+                {
+                    id: 1,
+                    title: 'Critical: System Error on Login',
+                    description: 'Getting persistent error when trying to login. Urgent - need access',
+                    category: 'Technical',
+                    urgency: 'High',
+                    priority: 'High',
+                    status: 'Pending',
+                    dateAdded: new Date().toLocaleString()
+                },
+                {
+                    id: 2,
+                    title: 'Payment Not Processed',
+                    description: 'Bill submitted but payment shows error',
+                    category: 'Billing',
+                    urgency: 'Medium',
+                    priority: 'High',
+                    status: 'Pending',
+                    dateAdded: new Date().toLocaleString()
+                },
+                {
+                    id: 3,
+                    title: 'Slow Loading Pages',
+                    description: 'Pages are loading very slowly, affecting productivity',
+                    category: 'Technical',
+                    urgency: 'Medium',
+                    priority: 'Medium',
+                    status: 'Resolved',
+                    dateAdded: new Date().toLocaleString()
+                },
+                {
+                    id: 4,
+                    title: 'General Feedback',
+                    description: 'Minor UI improvement suggestions',
+                    category: 'Other',
+                    urgency: 'Low',
+                    priority: 'Low',
+                    status: 'Pending',
+                    dateAdded: new Date().toLocaleString()
+                }
+            ];
+            saveComplaints();
+            displayComplaints();
+        }
+
+        // ==================== UTILITY FUNCTIONS ====================
+        function showAlert(elementId, message, type) {
+            const alertDiv = document.getElementById(elementId);
+            alertDiv.textContent = message;
+            alertDiv.className = `alert alert-${type} show`;
+            
+            // Auto-hide success alerts after 4 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    alertDiv.classList.remove('show');
+                }, 4000);
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
